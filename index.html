@@ -1,0 +1,389 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Golden Buddy 🐶</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ padding:20px;
+ background:#f4e8d9;
+ color:#76543e;
+ font-family:Arial,sans-serif;
+}
+.container{
+ max-width:650px;
+ margin:auto;
+}
+.panel{
+ background:#fff9f0;
+ border:1px solid #ead7c2;
+ border-radius:20px;
+ padding:16px;
+ margin-bottom:15px;
+}
+h1{text-align:center}
+input{
+ width:100%;
+ padding:12px;
+ border:1px solid #ddc7b1;
+ border-radius:12px;
+ margin:7px 0 14px;
+ font-size:15px;
+}
+button{
+ cursor:pointer;
+ border:0;
+ border-radius:13px;
+ padding:12px;
+ font-size:15px;
+ font-weight:bold;
+}
+.primary{background:#a87551;color:white;width:100%}
+.soft{background:#f2e1ce;color:#805c3f;flex:1}
+.scene{
+ height:320px;
+ position:relative;
+ overflow:hidden;
+ border-radius:18px;
+ background:#ead6c3;
+}
+.scene img{
+ width:100%;
+ height:100%;
+ object-fit:cover;
+}
+.speech{
+ position:absolute;
+ top:12px;
+ left:50%;
+ transform:translateX(-50%);
+ width:max-content;
+ max-width:90%;
+ background:#fffaf3;
+ padding:12px;
+ border-radius:17px;
+ text-align:center;
+ font-weight:bold;
+}
+.row{display:flex;gap:10px}
+.hidden{display:none!important}
+.chat{
+ height:180px;
+ overflow-y:auto;
+ display:flex;
+ flex-direction:column;
+ gap:9px;
+}
+.bubble{
+ max-width:88%;
+ padding:10px 13px;
+ border-radius:15px;
+ background:#fff0df;
+ overflow-wrap:anywhere;
+}
+.mine{
+ align-self:flex-end;
+ background:#e8c9a9;
+}
+.meter{
+ height:10px;
+ background:#eadbca;
+ border-radius:10px;
+ overflow:hidden;
+}
+.meter div{
+ height:100%;
+ width:65%;
+ background:#d39a63;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<!-- หน้าหลัก -->
+<div id="home" class="panel">
+<h1>🐾 Golden Buddy</h1>
+<p style="text-align:center">บ้านหลังเล็ก ๆ ของพี่กับน้องโกลเด้น ♡</p>
+
+<img
+ src="https://images.unsplash.com/photo-1552053831-71594a27632d?w=900"
+ style="width:100%;height:240px;object-fit:cover;border-radius:18px"
+ alt="Golden Retriever">
+
+<label>ชื่อของน้องโกลเด้น</label>
+<input id="dogName" value="โกลเด้น">
+
+<label>ชื่อของพี่</label>
+<input id="playerName" placeholder="กรอกชื่อผู้เล่น">
+
+<button class="primary" onclick="startGame()">🐾 เริ่มเกม</button>
+</div>
+
+<!-- หน้าเกม -->
+<div id="game" class="hidden">
+
+<div class="panel row" style="justify-content:space-between">
+ <b id="dogTitle">โกลเด้น 🐾</b>
+ <b>♡ <span id="heart">0</span></b>
+</div>
+
+<div class="scene">
+ <img
+ src="https://images.unsplash.com/photo-1552053831-71594a27632d?w=1000"
+ alt="Golden Retriever">
+ <div class="speech" id="speech">
+ พี่ค้าบ ผมรอพี่อยู่เลย 🥺
+ </div>
+</div>
+
+<div class="panel">
+ <div class="row" style="justify-content:space-between">
+  <b>♡ ความสุขของน้อง</b>
+  <b id="percent">65%</b>
+ </div>
+ <div class="meter">
+  <div id="fill"></div>
+ </div>
+ <br>
+ <div class="row">
+  <button class="soft" onclick="feed()">🦴 ให้อาหาร</button>
+  <button class="soft" onclick="pet()">♡ ลูบหัว</button>
+ </div>
+</div>
+
+<div class="panel">
+ <h3>💬 คุยกับน้อง <span id="dogLabel"></span></h3>
+ <div id="chat" class="chat"></div>
+ <div class="row">
+  <input id="message" placeholder="พิมพ์คุยกับน้อง..."
+   onkeydown="if(event.key==='Enter')sendMessage()">
+  <button class="primary" style="width:auto"
+   onclick="sendMessage()">ส่ง</button>
+ </div>
+</div>
+
+<button class="soft" style="width:100%"
+ onclick="backHome()">⌂ กลับหน้าหลัก</button>
+
+</div>
+</div>
+
+<script>
+let dog="โกลเด้น";
+let player="พี่";
+let happy=65;
+let hearts=0;
+let active=false;
+let timer=null;
+
+let recent=[];
+let lastSpeech="";
+
+const dialogues={
+ love:[
+ "พี่ค้าบ สนใจผมหน่อยได้มั้ย",
+ "ผมอยากอยู่ใกล้ ๆ พี่จังเลย",
+ "ขอเอาหัวมาวางบนตักพี่ได้ไหม",
+ "พี่อยู่กับผมอีกหน่อยนะ",
+ "ผมชอบเวลาพี่ลูบหัวผมที่สุดเลย",
+ "พี่ค้าบ ผมขออ้อนหน่อยได้มั้ย",
+ "ผมขอนั่งเฝ้าพี่ตรงนี้นะ"
+ ],
+ happy:[
+ "วันนี้เป็นวันที่ดีจังเลยครับ",
+ "ผมหางกระดิกไม่หยุดแล้วค้าบ",
+ "อยู่กับพี่แล้วผมสบายใจจัง",
+ "เย้! ผมมีความสุขมากเลย",
+ "พี่ดูสิ ผมทำท่าน่ารักอยู่"
+ ],
+ comfort:[
+ "พี่เหนื่อยไหมครับ มาพักด้วยกันนะ",
+ "ไม่เป็นไรนะพี่ ผมอยู่ตรงนี้นะ",
+ "วันนี้พี่เก่งมากแล้วนะครับ",
+ "พี่ไม่ต้องรีบก็ได้ ผมจะอยู่เป็นเพื่อน",
+ "ถ้าพี่อยากเงียบ ๆ ผมก็นอนข้าง ๆ ได้นะ"
+ ],
+ curious:[
+ "พี่กำลังทำอะไรอยู่เหรอค้าบ",
+ "วันนี้พี่เจอเรื่องสนุก ๆ มาบ้างไหม",
+ "พี่อยากพาผมไปเดินเล่นไหม",
+ "พี่กินอะไรมาหรือยังครับ",
+ "ผมสงสัยว่าวันนี้พี่อารมณ์ดีไหม"
+ ],
+ thanks:[
+ "ขอบคุณนะค้าบพี่ ผมดีใจมากเลย",
+ "งื้อออ พี่ใจดีที่สุดเลย",
+ "ผมชอบเวลาพี่ดูแลผมจัง",
+ "ผมโชคดีจังที่มีพี่"
+ ]
+};
+
+function pick(arr){
+ return arr[Math.floor(Math.random()*arr.length)];
+}
+
+function unique(arr){
+ let choices=arr.filter(
+  x=>!recent.includes(x)&&x!==lastSpeech
+ );
+
+ if(!choices.length){
+  recent=[];
+  choices=arr.filter(x=>x!==lastSpeech);
+ }
+
+ let s=pick(choices);
+ recent.push(s);
+
+ if(recent.length>12)recent.shift();
+
+ lastSpeech=s;
+ return s;
+}
+
+function update(){
+ happy=Math.max(0,Math.min(100,happy));
+
+ document.getElementById("percent").textContent=happy+"%";
+ document.getElementById("fill").style.width=happy+"%";
+ document.getElementById("heart").textContent=hearts;
+}
+
+function say(text){
+ document.getElementById("speech").textContent=text;
+
+ let b=document.createElement("div");
+ b.className="bubble";
+ b.textContent="🐶 "+dog+": "+text;
+
+ let chat=document.getElementById("chat");
+ chat.appendChild(b);
+ chat.scrollTop=chat.scrollHeight;
+}
+
+function me(text){
+ let b=document.createElement("div");
+ b.className="bubble mine";
+ b.textContent="พี่: "+text;
+
+ let chat=document.getElementById("chat");
+ chat.appendChild(b);
+ chat.scrollTop=chat.scrollHeight;
+}
+
+function startGame(){
+ dog=document.getElementById("dogName").value.trim()||"โกลเด้น";
+ player=document.getElementById("playerName").value.trim()||"พี่";
+
+ active=true;
+ happy=65;
+ hearts=0;
+ recent=[];
+ lastSpeech="";
+
+ update();
+
+ document.getElementById("home").classList.add("hidden");
+ document.getElementById("game").classList.remove("hidden");
+
+ document.getElementById("dogTitle").textContent=dog+" 🐾";
+ document.getElementById("dogLabel").textContent=dog;
+
+ document.getElementById("chat").innerHTML="";
+
+ say("พี่"+player+"! ผมดีใจจังที่พี่มาอยู่ด้วยกันวันนี้ 💛");
+
+ clearInterval(timer);
+
+ timer=setInterval(()=>{
+  if(!active)return;
+
+  let all=Object.values(dialogues).flat();
+  say("พี่"+player+" "+unique(all));
+
+ },22000);
+}
+
+function reply(text){
+ if(/เหนื่อย|เศร้า|เสียใจ|เครียด|ท้อ|ร้องไห้|ไม่ไหว/.test(text)){
+  return pick(dialogues.comfort);
+ }
+
+ if(/รัก|คิดถึง|น่ารัก|กอด/.test(text)){
+  return pick(dialogues.love.concat(dialogues.thanks));
+ }
+
+ if(/กิน|หิว|ข้าว|อาหาร/.test(text)){
+  return "ผมเริ่มหิวแล้วค้าบ พี่มีอะไรอร่อย ๆ ให้ผมไหม";
+ }
+
+ if(/เล่น|เที่ยว|เดิน/.test(text)){
+  return pick(dialogues.happy);
+ }
+
+ if(/สวัสดี|หวัดดี|ดีจ้า/.test(text)){
+  return "สวัสดีค้าบพี่"+player+"! วันนี้มาเล่นกับผมเหรอครับ";
+ }
+
+ if(/นอน|ฝัน/.test(text)){
+  return "พี่ค้าบ ฝันดีนะครับ ผมจะนอนเป็นเพื่อนพี่นะ";
+ }
+
+ return pick(dialogues.curious.concat(dialogues.love,dialogues.happy));
+}
+
+function sendMessage(){
+ let input=document.getElementById("message");
+ let text=input.value.trim();
+
+ if(!text||!active)return;
+
+ input.value="";
+ me(text);
+
+ happy+=3;
+ update();
+
+ setTimeout(()=>{
+  if(active)say(reply(text));
+ },450);
+}
+
+function feed(){
+ happy+=12;
+ hearts++;
+ update();
+
+ say("ง่ำ ๆ อร่อยมากเลยค้าบ ขอบคุณนะพี่"+player+" 🦴");
+}
+
+function pet(){
+ happy+=9;
+ hearts++;
+ update();
+
+ say(pick([
+  "งื้อออ ชอบจังเลยค้าบ ลูบอีกได้ไหม",
+  "พี่เกาหัวเก่งที่สุดเลยครับ",
+  "สบายจังเลย ผมจะหลับแล้วนะ",
+  "ขอเอาหัวมาถูมือพี่อีกทีนะค้าบ",
+  "ผมมีความสุขมากเลยครับ"
+ ]));
+}
+
+function backHome(){
+ active=false;
+ clearInterval(timer);
+
+ document.getElementById("game").classList.add("hidden");
+ document.getElementById("home").classList.remove("hidden");
+}
+</script>
+</body>
+</html>
